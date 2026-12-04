@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-br" data-copy="Copiar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interseção Dominante (Dominant Overlap Join) — complemento do QGIS</title>
+<meta name="description" content="Complemento do QGIS que atribui a cada polígono o atributo do polígono de sobreposição que cobre a maior parte dele, com percentual de cobertura, detecção de empates, áreas elipsoidais e validação de geometrias.">
+<meta property="og:title" content="Interseção Dominante (Dominant Overlap Join) — complemento do QGIS">
+<meta property="og:description" content="Complemento do QGIS que atribui a cada polígono o atributo do polígono de sobreposição que cobre a maior parte dele, com percentual de cobertura, detecção de empates, áreas elipsoidais e validação de geometrias.">
+<meta property="og:image" content="../assets/img/hero.png">
+<link rel="alternate" hreflang="en" href="../en/"><link rel="alternate" hreflang="pt-br" href="../pt-br/">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config = { corePlugins: { preflight: false } };  // keep style.css base styles</script>
+<script defer src="../assets/site.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+<body x-data="site" @keydown.escape.window="menu = false">
+<header class="topbar"><div class="wrap">
+  <a class="brand min-w-0" href="#top"><img class="shrink-0" src="../assets/icon.svg" alt=""><span class="truncate">Dominant Overlap Join</span></a>
+  <nav class="topnav hidden xl:flex items-center gap-4 ml-auto"><a href="#overview" :class="{active: active === 'overview'}">Visão geral</a><a href="#install" :class="{active: active === 'install'}">Instalação</a><a href="#quick-start" :class="{active: active === 'quick-start'}">Início rápido</a><a href="#rule" :class="{active: active === 'rule'}">A regra</a><a href="#output" :class="{active: active === 'output'}">Saída</a><a href="#areas" :class="{active: active === 'areas'}">Áreas e CRS</a><a href="#validation" :class="{active: active === 'validation'}">Validação</a><a href="#help" :class="{active: active === 'help'}">Ajuda</a><a href="#author" :class="{active: active === 'author'}">Autor</a></nav>
+  <div class="lang shrink-0 ml-auto xl:ml-0"><a href="../en/" class="" hreflang="en" title="English" @click="remember('en')">EN</a><a href="../pt-br/" class="on" hreflang="pt-br" title="Português" @click="remember('pt-br')">PT</a></div>
+  <button class="menu-btn xl:hidden shrink-0" type="button" aria-controls="mobile-nav"
+    :aria-expanded="menu.toString()" aria-label="Menu" @click="menu = !menu">
+    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</div>
+<nav id="mobile-nav" class="topnav mobile-nav xl:hidden" x-show="menu" x-cloak x-transition.opacity>
+  <div class="wrap flex flex-col py-2"><a href="#overview" @click="menu = false">Visão geral</a><a href="#install" @click="menu = false">Instalação</a><a href="#quick-start" @click="menu = false">Início rápido</a><a href="#rule" @click="menu = false">A regra</a><a href="#output" @click="menu = false">Saída</a><a href="#areas" @click="menu = false">Áreas e CRS</a><a href="#validation" @click="menu = false">Validação</a><a href="#help" @click="menu = false">Ajuda</a><a href="#author" @click="menu = false">Autor</a></div>
+</nav></header>
+
+<div class="hero" id="top"><div class="wrap">
+  <div>
+    <div class="badges"><span>QGIS 3.28+ · Qt5 e Qt6</span><span>Algoritmo de Processamento</span><span>English · Português · Español</span><span>GPL-2.0</span></div>
+    <h1>Interseção Dominante</h1>
+    <p class="lead">Em que zona fica cada lote? Que setor censitário, bacia ou município cobre a maior parte de cada polígono? O complemento responde em um passo: copia os seus polígonos e acrescenta o atributo do polígono de sobreposição com a <b>maior área de interseção</b>, o <b>percentual</b> coberto e um <b>status</b> que sinaliza empates e polígonos sem cobertura.</p>
+    <a class="btn primary" href="#install">⬇ Instalar o complemento</a>
+    <a class="btn ghost" href="https://github.com/marcellobenigno/dominant-overlap-join">★ Código no GitHub</a>
+  </div>
+  <figure><img src="../assets/img/hero.png" alt="Lotes sintéticos coloridos pela zona do zoneamento que cobre a maior parte de cada um; linhas tracejadas são os limites das zonas e lotes hachurados têm menos de 60 % de cobertura pela zona vencedora." width="1200" height="766">
+    <figcaption>Dados sintéticos em SIRGAS 2000 / UTM 25S, gerados com o próprio complemento.</figcaption></figure>
+</div></div>
+
+<section id="overview"><div class="wrap">
+  <p class="kicker k-green">Visão geral</p><h2>A maior parte vence — e você vê o quanto ela é grande</h2>
+  <p class="intro">Uma junção espacial que mantém <b>um valor por polígono</b>: o da feição de sobreposição que cobre a maior área. Diferente de uma junção simples por “intersecta”, ela nunca duplica feições nem escolhe um vizinho arbitrário.</p>
+  <div class="grid c4"><div class="card"><div class="ico t-green">📐</div><h4>Áreas corretas em qualquer CRS</h4><p>As áreas seguem as configurações de medição do projeto e nunca são comparadas em graus quadrados; a sobreposição é reprojetada para o CRS da entrada.</p></div><div class="card"><div class="ico t-orange">⚖️</div><h4>Empate é empate</h4><p>Interseções quase iguais, dentro de uma tolerância que você controla, dão <code>empate</code> em vez de cara ou coroa. Nunca igualdade exata de ponto flutuante.</p></div><div class="card"><div class="ico t-red">🛡️</div><h4>Valida, nunca corrige</h4><p>Geometrias inválidas em qualquer das camadas interrompem a execução, listando o id de cada feição e o motivo. Suas camadas nunca são modificadas.</p></div><div class="card"><div class="ico t-blue">⚡</div><h4>Rápido e sem travar</h4><p>Índice espacial e geometrias preparadas; roda em segundo plano com progresso, cancelamento, lote, modelos e <code>processing.run</code>.</p></div></div>
+  <div class="note warn"><b>Sem cobertura mínima.</b> A maior interseção vence mesmo quando é pequena: se o melhor polígono de sobreposição cobre 15 % de um lote e o segundo 10 %, o primeiro vence com <code>dom_pct = 15</code>. Confira <code>dom_pct</code> antes de confiar em um valor — o log informa quantas feições têm menos de 50 % de cobertura.</div>
+  <figure class="shot"><img src="../assets/img/before_after_pt.png" alt="À esquerda: lotes sobre as zonas coloridas do zoneamento. À direita: os mesmos lotes coloridos pela zona que cobre a maior parte de cada um, com os limites das zonas tracejados; os lotes da borda direita, fora do zoneamento, ficam cinza."
+    loading="lazy"><figcaption>À esquerda: entrada (lotes) sobre a sobreposição (zoneamento). À direita: a saída, colorida pela zona transferida. Hachurados: menos de 60 % de cobertura pelo vencedor. Cinza: <code>sem_intersecao</code>.</figcaption></figure>
+  <h3>Usos típicos</h3>
+  <ul class="plain"><li>Zona ou uso do solo de cada lote urbano</li><li>Setor censitário, bairro ou município de polígonos que cruzam limites</li><li>Bacia, bioma ou classe de solo de cada imóvel rural</li><li>Área de atendimento (escola, posto de saúde, unidade policial) de cada quadra</li></ul>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <p class="kicker k-orange">Instalação</p><h2>Instalação</h2>
+  <p class="intro">Só é preciso o QGIS: nenhuma biblioteca Python extra.</p>
+  <div class="grid c2 items-start">
+    <div><ol class="steps"><li><h4>Pelo repositório de complementos</h4><p><i>Complementos → Gerenciar e instalar complementos → Tudo</i>, procure <b>Dominant Overlap Join</b> e clique em <i>Instalar complemento</i>.</p></li><li><h4>Ou a partir de um ZIP</h4><p>Baixe um ZIP dos <a href="https://github.com/marcellobenigno/dominant-overlap-join/releases">releases</a> e use <i>Complementos → Gerenciar e instalar complementos → Instalar a partir do ZIP</i>.</p></li><li><h4>Onde encontrar</h4><p><i>Vetor → Dominant Overlap Join</i>, o botão da barra de ferramentas, ou a Caixa de Ferramentas de Processamento (<code>Ctrl+Alt+T</code>) → <b>Dominant Overlap Join</b>.</p></li></ol></div>
+    <div class="card"><h4>Requisitos</h4>
+      <ul class="plain"><li>QGIS 3.28 ou superior (testado na 3.34, na LTR atual e na 3.44), Qt5 ou Qt6</li><li>Duas camadas de <b>polígonos</b> (qualquer formato que o QGIS leia) com CRS — ou ambas sem</li></ul></div>
+  </div>
+</div></section>
+
+<section id="quick-start"><div class="wrap">
+  <p class="kicker k-blue">Início rápido</p><h2>Cinco passos</h2>
+  <p class="intro">O diálogo é um diálogo padrão do Processamento, então tudo o que você já conhece das outras ferramentas vale aqui: apenas feições selecionadas, saída temporária ou em arquivo, processamento em lote.</p>
+  <div class="grid c2 items-start">
+    <div><ol class="steps"><li><h4>Camada de entrada</h4><p>Os polígonos copiados para a saída (ex.: lotes). Só camadas de polígonos aparecem.</p></li><li><h4>Camada de sobreposição</h4><p>Os polígonos que fornecem o atributo (ex.: zoneamento).</p></li><li><h4>Campo</h4><p>O campo da sobreposição a transferir. Opcionalmente, dê outro nome ao campo novo.</p></li><li><h4>Tolerância de empate</h4><p>Mantenha <code>0,001</code>, a menos que queira que partes quase iguais contem como empate (veja <a href="#rule">a regra</a>).</p></li><li><h4>Saída e Executar</h4><p>Camada temporária ou arquivo (GeoPackage, shapefile…). O resultado é carregado colorido por status; a aba <i>Log</i> termina com um resumo.</p></li></ol></div>
+    <figure class="shot m-0"><img src="../assets/img/dialog_pt.png" alt="O diálogo do algoritmo com camada de entrada lotes, sobreposição zoneamento, campo zona, tolerância 0,001 e saída temporária, ao lado da ajuda embutida."
+      loading="lazy"><figcaption>O diálogo do algoritmo, com a ajuda embutida à direita.</figcaption></figure>
+  </div>
+  <h3>O que o log mostra</h3>
+  <div class="code" x-data="copyable"><pre><code>Medição de área: áreas elipsoidais em EPSG:7019 — elipsoide do projeto.
+Validando geometrias…
+Indexando a camada de sobreposição…
+Medindo interseções…
+
+Resumo: 336 atribuída(s), 0 empate(s), 18 sem interseção, 0 sem geometria.
+1 feição(ões) atribuída(s) têm menos de 50 % de cobertura pelo vencedor (menor cobertura: 47.14 %). A maior interseção vence mesmo quando é pequena: confira o campo &#x27;dom_pct&#x27;.</code></pre><button class="copy" type="button" x-cloak @click="copy" x-text="label"></button></div>
+</div></section>
+
+<section id="rule"><div class="wrap">
+  <p class="kicker k-orange">A regra</p><h2>Como o vencedor é escolhido</h2>
+  <p class="intro">Para cada polígono de entrada de área <i>A</i>, cada polígono de sobreposição que o intersecta recebe a área da sua interseção. Então:</p>
+  <div class="grid c3"><div class="card"><div class="ico t-green">1</div><h4>A maior interseção vence</h4><p>O polígono de sobreposição com a maior interseção fornece o valor; <code>dom_pct</code> = 100 × interseção / <i>A</i>.</p></div><div class="card"><div class="ico t-orange">2</div><h4>Quase igual é empate</h4><p>Se as duas maiores diferem no máximo pela tolerância, o status é <code>empate</code> e nenhum valor é transferido.</p></div><div class="card"><div class="ico t-blue">3</div><h4>Lascas não são sobreposição</h4><p>Interseções menores que a tolerância (polígonos que só compartilham a borda) são ignoradas. Se nada sobrar → <code>sem_intersecao</code>.</p></div></div>
+  <div class="diagram" style="margin-top:22px"><div class="cases" role="img" aria-label="Quatro exemplos: uma divisão 70/30 é atribuída com 70 %, uma divisão 15/10 é atribuída com 15 %, uma divisão 50/50 é empate e um polígono que só encosta na sobreposição fica sem interseção."><svg viewBox="0 0 200 262" aria-hidden="true"><rect x="30" y="14" width="98" height="140" fill="#4daf4a" fill-opacity=".55" stroke="#4daf4a" stroke-width="2"/><rect x="128" y="14" width="42" height="140" fill="#ff7f00" fill-opacity=".55" stroke="#ff7f00" stroke-width="2"/><rect x="30" y="14" width="140" height="140" fill="none" stroke="#1f3a93" stroke-width="4" rx="2"/><text x="100" y="190" text-anchor="middle" font-weight="700" font-size="17">70 % e 30 %</text><rect x="10" y="210" width="180" height="36" rx="18" fill="#4daf4a" fill-opacity=".18" stroke="#4daf4a" stroke-width="1.5"/><text x="100" y="233" text-anchor="middle" font-size="15" font-family="JetBrains Mono, ui-monospace, monospace">atribuido · 70 %</text></svg><svg viewBox="0 0 200 262" aria-hidden="true"><rect x="30" y="14" width="21" height="140" fill="#4daf4a" fill-opacity=".55" stroke="#4daf4a" stroke-width="2"/><rect x="51" y="14" width="14" height="140" fill="#ff7f00" fill-opacity=".55" stroke="#ff7f00" stroke-width="2"/><rect x="30" y="14" width="140" height="140" fill="none" stroke="#1f3a93" stroke-width="4" rx="2"/><text x="100" y="190" text-anchor="middle" font-weight="700" font-size="17">15 % e 10 %</text><rect x="10" y="210" width="180" height="36" rx="18" fill="#4daf4a" fill-opacity=".18" stroke="#4daf4a" stroke-width="1.5"/><text x="100" y="233" text-anchor="middle" font-size="15" font-family="JetBrains Mono, ui-monospace, monospace">atribuido · 15 %</text></svg><svg viewBox="0 0 200 262" aria-hidden="true"><rect x="30" y="14" width="70" height="140" fill="#4daf4a" fill-opacity=".55" stroke="#4daf4a" stroke-width="2"/><rect x="100" y="14" width="70" height="140" fill="#ff7f00" fill-opacity=".55" stroke="#ff7f00" stroke-width="2"/><rect x="30" y="14" width="140" height="140" fill="none" stroke="#1f3a93" stroke-width="4" rx="2"/><text x="100" y="190" text-anchor="middle" font-weight="700" font-size="17">50 % e 50 %</text><rect x="10" y="210" width="180" height="36" rx="18" fill="#ff7f00" fill-opacity=".18" stroke="#ff7f00" stroke-width="1.5"/><text x="100" y="233" text-anchor="middle" font-size="15" font-family="JetBrains Mono, ui-monospace, monospace">empate</text></svg><svg viewBox="0 0 200 262" aria-hidden="true"><rect x="170" y="14" width="30" height="140" fill="#bdbdbd" fill-opacity=".55" stroke="#bdbdbd" stroke-width="2"/><rect x="30" y="14" width="140" height="140" fill="none" stroke="#1f3a93" stroke-width="4" rx="2"/><text x="100" y="190" text-anchor="middle" font-weight="700" font-size="17">só encosta</text><rect x="10" y="210" width="180" height="36" rx="18" fill="#bdbdbd" fill-opacity=".18" stroke="#bdbdbd" stroke-width="1.5"/><text x="100" y="233" text-anchor="middle" font-size="15" font-family="JetBrains Mono, ui-monospace, monospace">sem_intersecao</text></svg></div></div>
+  <h3>A tolerância de empate</h3>
+  <p>É dada em <b>pontos percentuais da área do polígono de entrada</b>, então não depende de unidades nem do tamanho do polígono. Duas interseções empatam quando suas áreas diferem em <i>tolerância</i> % de <i>A</i> ou menos. Um valor fixo de 10<sup>−12</sup> × <i>A</i> é sempre somado, então as áreas nunca são comparadas por igualdade exata de ponto flutuante, nem com tolerância 0. O padrão, <b>0,001</b>, é 1 parte em 100 000 da área — 0,1 m² num lote de 1 ha: absorve arredondamentos e as diferenças mínimas que o elipsoide introduz entre metades exatamente simétricas num CRS projetado (cerca de 10<sup>−7</sup> da área para um lote de 100 m em UTM). Aumente, por exemplo para 1, para tratar partes a menos de 1 % uma da outra como empate.</p>
+  <h3 id="try">Experimente</h3>
+  <p>Mova os controles: cada um é a parte de um polígono de entrada coberta por um polígono de sobreposição. Aqui roda a mesma regra do complemento.</p>
+  
+<div class="play" x-data='rulePlayground([[70, 30, 0], [15, 10, 0], [50, 50, 0], [49.9995, 50, 0], [0, 0, 0]], {"small": "O vencedor cobre menos da metade do polígono.", "tie": "As duas maiores partes estão dentro da tolerância.", "none": "Nenhum polígono de sobreposição cobre mais que a tolerância.", "ok": "Um único polígono de sobreposição tem a maior parte."})'>
+  <div class="play-controls">
+    <label class="slider"><span class="name"><span class="sw" style="background:#4daf4a"></span>Sobreposição A</span><input type="range" min="0" :max="maxFor(0)" step="0.5" x-model.number="shares[0]" style="accent-color:#4daf4a" aria-label="Sobreposição A"><output x-text="fmt(shares[0]) + ' %'"></output></label><label class="slider"><span class="name"><span class="sw" style="background:#ff7f00"></span>Sobreposição B</span><input type="range" min="0" :max="maxFor(1)" step="0.5" x-model.number="shares[1]" style="accent-color:#ff7f00" aria-label="Sobreposição B"><output x-text="fmt(shares[1]) + ' %'"></output></label><label class="slider"><span class="name"><span class="sw" style="background:#377eb8"></span>Sobreposição C</span><input type="range" min="0" :max="maxFor(2)" step="0.5" x-model.number="shares[2]" style="accent-color:#377eb8" aria-label="Sobreposição C"><output x-text="fmt(shares[2]) + ' %'"></output></label>
+    <label class="slider"><span class="name">Tolerância de empate</span>
+      <input type="number" min="0" max="100" step="0.001" x-model.number="tolerance"
+        class="num" aria-label="Tolerância de empate"><output>pp</output></label>
+    <div class="presets"><span>Exemplos:</span><button type="button" class="preset" @click="load(0)">70 / 30</button><button type="button" class="preset" @click="load(1)">15 / 10</button><button type="button" class="preset" @click="load(2)">50 / 50</button><button type="button" class="preset" @click="load(3)">49,9995 / 50</button><button type="button" class="preset" @click="load(4)">Sem sobreposição</button></div>
+  </div>
+  <div class="play-result">
+    <div class="stack" aria-hidden="true"><span style="background:#4daf4a" :style="{width: shares[0] + '%'}" :title="'A: ' + fmt(shares[0]) + ' %'"></span><span style="background:#ff7f00" :style="{width: shares[1] + '%'}" :title="'B: ' + fmt(shares[1]) + ' %'"></span><span style="background:#377eb8" :style="{width: shares[2] + '%'}" :title="'C: ' + fmt(shares[2]) + ' %'"></span><span class="rest"></span></div>
+    <p class="stack-legend"><span class="sw" style="background:#e8e4dc"></span>
+      não coberto: <b x-text="fmt(uncovered) + ' %'"></b></p>
+    <h4>Resultado</h4>
+    <dl class="facts">
+      <dt>dom_status</dt>
+      <dd><span class="badge" :style="{background: color + '2e', borderColor: color}">
+        <code x-text="result.status"></code></span></dd>
+      <dt>Valor transferido</dt><dd><code x-text="result.value ?? 'NULL'"></code></dd>
+      <dt>dom_pct</dt>
+      <dd><code x-text="result.percent === null ? 'NULL' : fmt(result.percent)"></code></dd>
+    </dl>
+    <p class="play-note" x-text="note"></p>
+  </div>
+</div>
+</div></section>
+
+<section id="output"><div class="wrap">
+  <p class="kicker k-green">Saída</p><h2>A camada de saída</h2>
+  <p class="intro">Uma nova camada com a geometria e todos os atributos da camada de entrada, mais três campos. Suas camadas nunca são modificadas.</p>
+  <div class="table"><table><tr><th>Campo</th><th>Conteúdo</th></tr><tr><td><i>valor transferido</i></td><td>Com o nome do campo de sobreposição (ou o escolhido). Mesmo <b>tipo</b> do campo de sobreposição. Preenchido só quando o status é <code>atribuido</code>; um NULL no vencedor continua NULL.</td></tr><tr><td><code>dom_pct</code></td><td>Percentual do polígono de entrada coberto pelo vencedor (0–100). Preenchido só quando <code>atribuido</code>.</td></tr><tr><td><code>dom_status</code></td><td>Um dos quatro códigos abaixo.</td></tr></table></div>
+  <div style="margin-top:18px"><div class="table"><table><tr><th>dom_status</th><th>Quando</th></tr><tr><td><span class="status"><span class="sw" style="background:#4daf4a"></span><code>atribuido</code></span></td><td>Um polígono de sobreposição tem a maior interseção.</td></tr><tr><td><span class="status"><span class="sw" style="background:#ff7f00"></span><code>empate</code></span></td><td>Dois ou mais polígonos de sobreposição empatam na maior interseção.</td></tr><tr><td><span class="status"><span class="sw" style="background:#bdbdbd"></span><code>sem_intersecao</code></span></td><td>Nenhuma interseção com área positiva (sem sobreposição, ou só encostam).</td></tr><tr><td><span class="status"><span class="sw" style="background:#e41a1c"></span><code>sem_geometria</code></span></td><td>A feição de entrada não tem geometria, ou ela está vazia.</td></tr></table></div></div>
+  <div class="note">Os códigos são fixos (em português, nunca traduzidos), então expressões como <code>"dom_status" = 'empate'</code> funcionam em qualquer idioma do QGIS.</div>
+  <h3>Nomes dos campos</h3>
+  <p>Os campos novos nunca sobrescrevem campos da entrada: em caso de conflito, um sufixo é acrescentado (<code>zona</code> → <code>zona_1</code>), sem diferenciar maiúsculas. Em shapefiles, os nomes são cortados em 10 caracteres, convertidos para ASCII e comparados com os nomes da entrada já truncados como o shapefile fará. Todo campo renomeado é informado no log.</p>
+  <h3>Pelo Python, modelos e processamento em lote</h3>
+  <p>O id do algoritmo é <code>dominant_overlap:join</code>. Ele também devolve a contagem de cada status.</p>
+  <div class="code" x-data="copyable"><pre><code class="hl"><span class="kn">import</span><span class="w"> </span><span class="nn">processing</span>
+
+<span class="n">resultado</span> <span class="o">=</span> <span class="n">processing</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"dominant_overlap:join"</span><span class="p">,</span> <span class="p">{</span>
+    <span class="s2">"INPUT"</span><span class="p">:</span> <span class="s2">"C:/dados/cidade.gpkg|layername=lotes"</span><span class="p">,</span>       <span class="c1"># feições copiadas para a saída</span>
+    <span class="s2">"OVERLAY"</span><span class="p">:</span> <span class="s2">"C:/dados/cidade.gpkg|layername=zoneamento"</span><span class="p">,</span>  <span class="c1"># fornece o atributo</span>
+    <span class="s2">"FIELD"</span><span class="p">:</span> <span class="s2">"zona"</span><span class="p">,</span>                                        <span class="c1"># campo a transferir</span>
+    <span class="s2">"TIE_TOLERANCE"</span><span class="p">:</span> <span class="mf">0.001</span><span class="p">,</span>                                 <span class="c1"># pontos percentuais da área</span>
+    <span class="s2">"FIELD_NAME"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>                                       <span class="c1"># vazio: mesmo nome do campo</span>
+    <span class="s2">"OUTPUT"</span><span class="p">:</span> <span class="s2">"C:/dados/lotes_zona.gpkg"</span><span class="p">,</span>
+<span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">resultado</span><span class="p">[</span><span class="s2">"ASSIGNED"</span><span class="p">],</span> <span class="n">resultado</span><span class="p">[</span><span class="s2">"TIES"</span><span class="p">],</span> <span class="n">resultado</span><span class="p">[</span><span class="s2">"NO_INTERSECTION"</span><span class="p">],</span>
+      <span class="n">resultado</span><span class="p">[</span><span class="s2">"NO_GEOMETRY"</span><span class="p">])</span></code></pre><button class="copy" type="button" x-cloak @click="copy" x-text="label"></button></div>
+</div></section>
+
+<section id="areas"><div class="wrap">
+  <p class="kicker k-blue">Áreas e CRS</p><h2>Áreas confiáveis, em qualquer CRS</h2>
+  <p class="intro">As interseções são calculadas no CRS da camada de entrada (a sobreposição é reprojetada com as transformações de datum do projeto). As áreas são medidas com <code>QgsDistanceArea</code> e seguem as configurações de medição do projeto, como a expressão <code>$area</code>:</p>
+  <div class="table"><table><tr><th>Elipsoide do projeto</th><th>CRS da entrada</th><th>Áreas</th></tr><tr><td>um elipsoide (ex.: WGS 84, GRS 80)</td><td>qualquer</td><td>elipsoidais, nesse elipsoide</td></tr><tr><td>Nenhum / Planimétrico</td><td>projetado (metros, pés)</td><td>planares, nas unidades do CRS</td></tr><tr><td>Nenhum / Planimétrico</td><td>geográfico (graus)</td><td>elipsoidais, no elipsoide do CRS — graus quadrados nunca são comparados</td></tr><tr><td>—</td><td>nenhuma camada tem CRS</td><td>planares, mesmas unidades desconhecidas (aviso)</td></tr></table></div>
+  <div class="note">O QGIS só informa o elipsoide do projeto quando o projeto tem CRS: um projeto sem CRS conta como “Nenhum / Planimétrico”. O método usado é escrito no log. Só razões entre áreas do mesmo polígono de entrada são usadas, então a escolha quase não muda o resultado — exceto em camadas em graus, onde áreas planares seriam distorcidas.</div>
+  <p>Exemplo: a 60° N, um polígono de 2° de altura dividido em 61° tem duas metades de área planar igual em graus, mas a metade sul é 50,8 % dele no elipsoide. O complemento a atribui à zona sul.</p>
+  <div class="note warn">Se só uma das camadas tiver CRS, a execução é recusada: as coordenadas não poderiam ser relacionadas. Defina-o em <i>Propriedades da camada → Fonte</i>.</div>
+</div></section>
+
+<section id="validation"><div class="wrap">
+  <p class="kicker k-red">Validação</p><h2>Validado antes de gravar qualquer coisa</h2>
+  <p class="intro">As duas camadas são verificadas feição por feição com o GEOS (o mesmo teste de <i>Verificar validade</i>), qualquer que seja a configuração <i>Filtragem de feições inválidas</i> do Processamento: feições inválidas nunca são puladas em silêncio.</p>
+  <div class="table"><table><tr><th>Caso</th><th>O que acontece</th></tr><tr><td><b>Geometria inválida ou que não é polígono (qualquer camada)</b></td><td>A execução para antes de criar a saída. A mensagem lista, por camada, os ids das feições (<code>$id</code>, o <code>fid</code> num GeoPackage) e o motivo. Nada é corrigido — use <i>Corrigir geometrias</i> se for o caso.</td></tr><tr><td><b>Feição de entrada sem geometria ou vazia</b></td><td>Copiada com <code>sem_geometria</code>.</td></tr><tr><td><b>Feição de sobreposição sem geometria</b></td><td>Ignorada e contada no log.</td></tr><tr><td><b>Feições multipartes</b></td><td>Tratadas como um todo: as partes são somadas.</td></tr><tr><td><b>Camada de linhas ou pontos</b></td><td>Recusada com uma mensagem clara.</td></tr></table></div>
+  <h3>Exemplo de mensagem</h3>
+  <div class="code" x-data="copyable"><pre><code>Geometrias inválidas encontradas: nada foi gravado. Corrija-as (por
+exemplo com Vetor &gt; Geometrias &gt; Corrigir geometrias ou Verificar validade) e execute
+novamente.
+Camada de entrada &#x27;lotes&#x27;: 1 feição(ões) — ids das feições: 2
+  • id 2: Self-intersection</code></pre><button class="copy" type="button" x-cloak @click="copy" x-text="label"></button></div>
+</div></section>
+
+<section id="help"><div class="wrap">
+  <p class="kicker k-red">Ajuda</p><h2>Solução de problemas</h2>
+  <p class="intro">Cada item traz a causa provável e o que fazer.</p>
+  <details><summary>“Geometrias inválidas encontradas: nada foi gravado”</summary><div><p><b>Causa:</b> Uma ou as duas camadas têm autointerseções, anéis com problema ou geometrias que não são polígonos.</p><p><b>O que fazer:</b> Veja os ids na mensagem (e a lista completa no log), rode <i>Vetor → Geometrias → Verificar validade</i>, corrija — por exemplo com <i>Corrigir geometrias</i> — numa nova camada e execute novamente.</p></div></details><details><summary>Um lote recebeu uma zona que cobre só uma parte pequena dele</summary><div><p><b>Causa:</b> Por definição não há cobertura mínima: a maior parte vence.</p><p><b>O que fazer:</b> Filtre <code>"dom_pct" &lt; 50</code> (ou o seu limiar) e revise essas feições.</p></div></details><details><summary>Esperava empate e veio <code>atribuido</code> (ou o contrário)</summary><div><p><b>Causa:</b> As duas partes diferem por mais (ou menos) que a tolerância. Com elipsoide, metades simétricas num CRS projetado diferem cerca de 10<sup>−7</sup> da área.</p><p><b>O que fazer:</b> Veja o <code>dom_pct</code> e ajuste a tolerância (pontos percentuais da área de entrada).</p></div></details><details><summary>O campo novo se chama <code>zona_1</code></summary><div><p><b>Causa:</b> A camada de entrada já tem um campo com esse nome (sem diferenciar maiúsculas), ou o limite de 10 caracteres do shapefile igualou dois nomes.</p><p><b>O que fazer:</b> Escolha outro nome em <i>Nome do novo campo</i>; o log lista todo campo renomeado.</p></div></details><details><summary>“… não tem sistema de referência de coordenadas (CRS)”</summary><div><p><b>Causa:</b> Só uma das duas camadas tem CRS.</p><p><b>O que fazer:</b> Defina o CRS que falta em <i>Propriedades da camada → Fonte</i>.</p></div></details><details><summary>“feição(ões) de sobreposição não puderam ser transformadas”</summary><div><p><b>Causa:</b> Há coordenadas da sobreposição fora da área de uso do CRS da entrada.</p><p><b>O que fazer:</b> Confira o CRS das duas camadas, ou reprojete a entrada para um CRS que cubra ambas.</p></div></details><details><summary>Dois polígonos de sobreposição com o mesmo valor não somaram</summary><div><p><b>Causa:</b> A regra é por feição: cada polígono de sobreposição compete sozinho.</p><p><b>O que fazer:</b> Se quiser partes por valor, faça antes um <i>Dissolver</i> da sobreposição por esse campo.</p></div></details>
+  <div class="note tip"><b>Encontrou um erro?</b> Abra uma <a href="https://github.com/marcellobenigno/dominant-overlap-join/issues">issue</a> com o texto da aba <i>Log</i>, a versão do QGIS e, se possível, um GeoPackage pequeno com as duas camadas.</div>
+</div></section>
+
+<section id="author"><div class="wrap">
+  <p class="kicker k-green">Sobre o autor</p>
+  <div class="author">
+    <img src="../assets/img/author.jpg" alt="Foto de Marcello Benigno" width="200" height="200"
+      loading="lazy">
+    <div>
+      <h2>Marcello Benigno</h2>
+      <p>É mestre em Ciências Geodésicas e Tecnologias da Geoinformação pela Universidade Federal de Pernambuco (UFPE), especialista em Programação para Web e engenheiro civil pela Universidade Federal de Campina Grande (UFCG).</p><p>Professor do Instituto Federal da Paraíba (IFPB) há mais de 20 anos, atua na formação de profissionais em Geoprocessamento e no desenvolvimento de soluções tecnológicas aplicadas à análise e à gestão de dados geoespaciais.</p><p>Possui experiência no desenvolvimento de Sistemas de Informação Geográfica (SIG) e aplicações WebGIS, na arquitetura e administração de bancos de dados espaciais e na automação de processos de geoprocessamento. Trabalha principalmente com tecnologias de código aberto, integrando ferramentas como QGIS, PostgreSQL/PostGIS, GeoServer, Python e JavaScript.</p>
+      <p class="links"><a class="chip" href="https://github.com/marcellobenigno">GitHub</a><a class="chip" href="https://linkedin.com/in/marcellobenigno">LinkedIn</a><a class="chip" href="mailto:marcello@ifpb.edu.br">E-mail</a></p>
+      <h4 class="others-h">Outros complementos do autor</h4>
+      <p class="links"><a class="chip" href="https://marcellobenigno.github.io/osmnx-routing-isochrones/">OSMnx Routing &amp; Isochrones</a><a class="chip" href="https://marcellobenigno.github.io/topodata-downloader/">TOPODATA Downloader</a></p>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Figuras feitas com o complemento sobre dados sintéticos.</span>
+  <span>Complemento sob licença GPL-2.0-or-later. · <a href="https://github.com/marcellobenigno/dominant-overlap-join">GitHub</a> · <a href="https://github.com/marcellobenigno/dominant-overlap-join/issues">Issues</a></span>
+</div></footer>
+</body>
+</html>
