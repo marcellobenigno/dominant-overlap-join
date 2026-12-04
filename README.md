@@ -7,6 +7,11 @@
 **Transfer to each polygon the attribute of the overlay polygon that covers the largest part
 of it ("Interseção Dominante").**
 
+📖 **Documentation:** https://marcellobenigno.github.io/dominant-overlap-join/ (English and
+Portuguese)
+
+![Synthetic parcels coloured by the zoning zone that covers most of each one](https://marcellobenigno.github.io/dominant-overlap-join/assets/img/hero.png)
+
 A QGIS Processing plugin. For each feature of an **input** polygon layer, it finds the feature
 of an **overlay** polygon layer with the **largest intersection area** and copies one of its
 fields to a new layer, together with the percentage of the input polygon that the winner
@@ -170,6 +175,8 @@ it, using a prepared geometry. Memory use grows with the size of the overlay lay
 | Lint | `make lint` |
 | Compile translations | `python scripts/build_translations.py` (needs Qt `lrelease`, or `LRELEASE=<path>`) |
 | Plugin ZIP | `python scripts/make_zip.py` |
+| Documentation figures | `QT_QPA_PLATFORM=offscreen <QGIS Python> scripts/build_docs_figures.py` |
+| Documentation site | `python scripts/build_docs.py` (needs Pygments) into `docs/`, a worktree of the `gh-pages` branch: `git worktree add docs gh-pages` |
 | Release | bump `version=` in `metadata.txt` and `CHANGELOG.md`, commit, push a tag `X.Y.Z`: the workflow publishes on GitHub and plugins.qgis.org |
 
 Code layout:

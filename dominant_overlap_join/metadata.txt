@@ -15,7 +15,7 @@ email=benigno.marcello@gmail.com
 changelog=0.1.0 - Initial release.
 
 tags=join, overlay, intersection, largest overlap, majority, area, attribute, polygon, vector, analysis
-homepage=https://github.com/marcellobenigno/dominant-overlap-join
+homepage=https://marcellobenigno.github.io/dominant-overlap-join/
 tracker=https://github.com/marcellobenigno/dominant-overlap-join/issues
 repository=https://github.com/marcellobenigno/dominant-overlap-join
 
