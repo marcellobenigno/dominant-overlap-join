@@ -68,22 +68,18 @@ TEXTS = {
         "hero_badges": ["QGIS 3.28+ · Qt5 and Qt6", "Processing algorithm",
                         "English · Português · Español", "GPL-2.0"],
         "hero_h1": "Dominant Overlap Join",
-        "hero_lead": "Which zone does each parcel belong to? Which census tract, watershed or "
-                     "municipality covers most of each polygon? The plugin answers in one step: "
-                     "it copies your polygons and adds the attribute of the overlay polygon "
-                     "with the <b>largest intersection area</b>, the <b>percentage</b> it "
-                     "covers and a <b>status</b> that flags ties and polygons left uncovered.",
+        "hero_lead": "Copies the input polygons and adds the attribute of the overlay polygon with "
+                     "the <b>largest intersection area</b>, the <b>percentage</b> of the polygon it "
+                     "covers and a <b>status</b> for ties and polygons without intersection.",
         "hero_install": "Install the plugin", "hero_github": "Source on GitHub",
         "hero_alt": "Synthetic parcels coloured by the zoning zone that covers most of each "
                     "one; dashed lines are the zone borders and hatched parcels are covered "
                     "less than 60 % by their winning zone.",
         "hero_cap": "Synthetic data in SIRGAS 2000 / UTM 25S, made with the plugin itself.",
         # overview
-        "feat_k": "Overview", "feat_h": "The largest share wins — and you see how large it is",
-        "feat_intro": "A spatial join that keeps <b>one value per polygon</b>: the one of the "
-                      "overlay feature that covers the largest area. Unlike a simple “intersects” "
-                      "join it never duplicates features and never picks an arbitrary "
-                      "neighbour.",
+        "feat_k": "Overview", "feat_h": "Attribute transfer by largest intersection area",
+        "feat_intro": "One value per input polygon, taken from the overlay feature with the largest "
+                      "intersection area. Features are never duplicated.",
         "features": [
             ("📐", "t-green", "Correct areas in any CRS",
              "Areas follow the project's measurement settings and are never compared in square "
@@ -99,16 +95,15 @@ TEXTS = {
              "cancel, batch mode, models and <code>processing.run</code>."),
         ],
         "warn_h": "No minimum coverage",
-        "warn": "The largest intersection wins even when it is small: if the best overlay "
-                "polygon covers 15 % of a parcel and the second 10 %, the first wins with "
-                "<code>dom_pct = 15</code>. Check <code>dom_pct</code> before trusting a "
-                "value — the log tells how many features are covered less than 50 %.",
+        "warn": "The largest intersection wins even when it is small (15 % beats 10 %). Use "
+                "<code>dom_pct</code> to find these cases; the log reports how many features "
+                "are covered less than 50 %.",
         "before_alt": "Left: parcels over coloured zoning zones. Right: the same parcels "
                       "coloured by the zone that covers most of each one, with the zone borders "
                       "dashed; parcels on the right edge, outside the zoning, are grey.",
-        "before_cap": "Left: input (parcels) over the overlay (zoning). Right: the output, "
-                      "coloured by the transferred zone. Hatched: covered less than 60 % by "
-                      "the winner. Grey: <code>sem_intersecao</code>.",
+        "before_cap": "Left: parcels (input) over zoning (overlay). Right: output coloured by the "
+                      "transferred zone; hatched: coverage below 60 %; grey: "
+                      "<code>sem_intersecao</code>.",
         "uses_h": "Typical uses",
         "uses": ["Zoning or land use of each urban parcel",
                  "Census tract, district or municipality of polygons that cross borders",
@@ -134,9 +129,8 @@ TEXTS = {
                 "without one"],
         # quick start
         "qs_k": "Quick start", "qs_h": "Five steps",
-        "qs_intro": "The dialog is a standard Processing dialog, so everything you know from "
-                    "the other tools applies: selected features only, temporary or file "
-                    "output, batch mode.",
+        "qs_intro": "Standard Processing dialog: selected features only, temporary or file output "
+                    "and batch mode are available.",
         "qs_steps": [
             ("Input layer", "The polygons that will be copied to the output (e.g. parcels). "
                             "Only polygon layers are listed."),
@@ -156,8 +150,8 @@ TEXTS = {
         "log_h": "What the log says",
         # rule
         "rule_k": "The rule", "rule_h": "How the winner is chosen",
-        "rule_intro": "For each input polygon of area <i>A</i>, every overlay polygon that "
-                      "intersects it gets the area of its intersection. Then:",
+        "rule_intro": "For each input polygon of area <i>A</i>, the intersection area with each "
+                      "overlay polygon is measured. Then:",
         "rule_steps": [
             ("Largest intersection wins",
              "The overlay polygon with the largest intersection gives its value; "
@@ -175,19 +169,16 @@ TEXTS = {
                       "assigned with 15 %, a 50/50 split is a tie and a polygon that only "
                       "touches the overlay has no intersection.",
         "tol_h": "The tie tolerance",
-        "tol": "It is given in <b>percentage points of the input polygon's area</b>, so it does "
-               "not depend on units or polygon size. Two intersections are a tie when their "
-               "areas differ by <i>tolerance</i> % of <i>A</i> or less. A fixed 10<sup>−12</sup> "
-               "× <i>A</i> is always added, so areas are never compared for exact floating-point "
-               "equality, even with tolerance 0. The default, <b>0.001</b>, is 1 part in 100 000 "
-               "of the area — 0.1 m² for a 1 ha parcel: it absorbs rounding and the tiny "
-               "differences an ellipsoid introduces between halves that are exactly symmetric in "
-               "a projected CRS (about 10<sup>−7</sup> of the area for a 100 m parcel in UTM). "
-               "Raise it, e.g. to 1, to treat shares within 1 % of each other as a tie.",
-        # playground
+        "tol": "In <b>percentage points of the input polygon's area</b>, independent of units "
+               "and size. Two intersections tie when their areas differ by at most "
+               "<i>tolerance</i> % of <i>A</i>; 10<sup>−12</sup> × <i>A</i> is always added, "
+               "so floating-point values are never compared for exact equality. Default "
+               "<b>0.001</b> (1/100 000 of the area, 0.1 m² for 1 ha): covers rounding and the "
+               "≈10<sup>−7</sup> difference an ellipsoid introduces between halves that are "
+               "symmetric in a projected CRS.",
         "play_h": "Try it",
-        "play_intro": "Move the sliders: each one is the share of an input polygon covered by "
-                      "one overlay polygon. This runs the same rule as the plugin.",
+        "play_intro": "Each slider is the share of the input polygon covered by one overlay polygon. "
+                      "Same rule as the plugin.",
         "play_overlay": "Overlay", "play_uncovered": "not covered", "play_tol": "Tie tolerance",
         "play_result": "Result", "play_value": "Transferred value", "play_pct": "dom_pct",
         "play_status": "dom_status", "play_presets": "Examples",
@@ -198,8 +189,8 @@ TEXTS = {
         "play_note_ok": "A single overlay polygon has the largest share.",
         # output
         "out_k": "Output", "out_h": "The output layer",
-        "out_intro": "A new layer with the geometry and all the attributes of the input layer, "
-                     "plus three fields. Your layers are never modified.",
+        "out_intro": "Input geometry and attributes plus three fields. Source layers are not "
+                     "modified.",
         "out_cols": ["Field", "Content"],
         "out_rows": [
             ("<i>transferred value</i>",
@@ -223,19 +214,16 @@ TEXTS = {
                        "language.",
         "names_h": "Field names",
         "names": "New fields never overwrite input fields: on a clash a suffix is added "
-                 "(<code>zone</code> → <code>zone_1</code>), compared case-insensitively. For "
-                 "shapefiles, names are cut to 10 characters, made ASCII and compared with the "
-                 "input names as the shapefile will truncate them. Every renamed field is "
-                 "reported in the log.",
+                 "(<code>zone</code> → <code>zone_1</code>, case-insensitive). Shapefile: names "
+                 "cut to 10 ASCII characters. Renamed fields are reported in the log.",
         "py_h": "From Python, models and batch mode",
         "py_intro": "The algorithm id is <code>dominant_overlap:join</code>. It also returns the "
                     "counts of each status.",
         # areas
         "areas_k": "Areas & CRS", "areas_h": "Areas you can trust, in any CRS",
-        "areas_intro": "Intersections are computed in the CRS of the input layer (the overlay "
-                       "is reprojected with the project's datum transformations). Areas are "
-                       "measured with <code>QgsDistanceArea</code> and follow the project's "
-                       "measurement settings, like the <code>$area</code> expression:",
+        "areas_intro": "Intersections are computed in the input layer's CRS (the overlay is "
+                       "reprojected). Areas are measured with <code>QgsDistanceArea</code> following "
+                       "the project's measurement settings, like <code>$area</code>:",
         "areas_cols": ["Project ellipsoid", "Input CRS", "Areas"],
         "areas_rows": [
             ("an ellipsoid (e.g. WGS 84, GRS 80)", "any", "ellipsoidal, on that ellipsoid"),
@@ -244,11 +232,8 @@ TEXTS = {
              "ellipsoidal, on the CRS ellipsoid — square degrees are never compared"),
             ("—", "neither layer has a CRS", "planar, same unknown units (warning)"),
         ],
-        "areas_note": "QGIS reports the project ellipsoid only when the project has a CRS: a "
-                      "project without CRS counts as “None / Planimetric”. The method used is "
-                      "written in the log. Only ratios of areas of the same input polygon are "
-                      "used, so the choice barely changes results — except for layers in "
-                      "degrees, where planar areas would be distorted.",
+        "areas_note": "QGIS only reports the project ellipsoid when the project has a CRS. The method "
+                      "used is written in the log.",
         "areas_example": "Example: at 60° N, a 2°-tall polygon split at 61° has two halves of "
                          "equal planar area in degrees, but the southern half is 50.8 % of it "
                          "on the ellipsoid. The plugin gives it to the southern zone.",
@@ -257,9 +242,8 @@ TEXTS = {
                         "Source</i>.",
         # validation
         "val_k": "Validation", "val_h": "Validated before anything is written",
-        "val_intro": "Both layers are checked feature by feature with GEOS (the same test as "
-                     "<i>Check Validity</i>), whatever the Processing setting <i>Invalid "
-                     "features filtering</i>: invalid features are never silently skipped.",
+        "val_intro": "Both layers are checked with GEOS (same test as <i>Check Validity</i>), "
+                     "regardless of the Processing setting <i>Invalid features filtering</i>.",
         "val_rows": [
             ("Invalid geometry or not a polygon (either layer)",
              "The run stops before creating the output. The message lists, per layer, the "
@@ -351,23 +335,19 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
         "hero_badges": ["QGIS 3.28+ · Qt5 e Qt6", "Algoritmo de Processamento",
                         "English · Português · Español", "GPL-2.0"],
         "hero_h1": "Interseção Dominante",
-        "hero_lead": "Em que zona fica cada lote? Que setor censitário, bacia ou município "
-                     "cobre a maior parte de cada polígono? O complemento responde em um passo: "
-                     "copia os seus polígonos e acrescenta o atributo do polígono de "
-                     "sobreposição com a <b>maior área de interseção</b>, o <b>percentual</b> "
-                     "coberto e um <b>status</b> que sinaliza empates e polígonos sem "
-                     "cobertura.",
+        "hero_lead": "Copia os polígonos de entrada e acrescenta o atributo do polígono de "
+                     "sobreposição com a <b>maior área de interseção</b>, o <b>percentual</b> do "
+                     "polígono coberto por ele e um <b>status</b> para empates e polígonos sem "
+                     "interseção.",
         "hero_install": "Instalar o complemento", "hero_github": "Código no GitHub",
         "hero_alt": "Lotes sintéticos coloridos pela zona do zoneamento que cobre a maior parte "
                     "de cada um; linhas tracejadas são os limites das zonas e lotes hachurados "
                     "têm menos de 60 % de cobertura pela zona vencedora.",
         "hero_cap": "Dados sintéticos em SIRGAS 2000 / UTM 25S, gerados com o próprio "
                     "complemento.",
-        "feat_k": "Visão geral", "feat_h": "A maior parte vence — e você vê o quanto ela é grande",
-        "feat_intro": "Uma junção espacial que mantém <b>um valor por polígono</b>: o da feição "
-                      "de sobreposição que cobre a maior área. Diferente de uma junção simples "
-                      "por “intersecta”, ela nunca duplica feições nem escolhe um vizinho "
-                      "arbitrário.",
+        "feat_k": "Visão geral", "feat_h": "Transferência de atributo pela maior área de interseção",
+        "feat_intro": "Um valor por polígono de entrada, vindo da feição de sobreposição com a maior "
+                      "área de interseção. As feições nunca são duplicadas.",
         "features": [
             ("📐", "t-green", "Áreas corretas em qualquer CRS",
              "As áreas seguem as configurações de medição do projeto e nunca são comparadas em "
@@ -384,17 +364,16 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
              "cancelamento, lote, modelos e <code>processing.run</code>."),
         ],
         "warn_h": "Sem cobertura mínima",
-        "warn": "A maior interseção vence mesmo quando é pequena: se o melhor polígono de "
-                "sobreposição cobre 15 % de um lote e o segundo 10 %, o primeiro vence com "
-                "<code>dom_pct = 15</code>. Confira <code>dom_pct</code> antes de confiar em um "
-                "valor — o log informa quantas feições têm menos de 50 % de cobertura.",
+        "warn": "A maior interseção vence mesmo quando é pequena (15 % vence 10 %). Use "
+                "<code>dom_pct</code> para identificar esses casos; o log informa quantas "
+                "feições têm menos de 50 % de cobertura.",
         "before_alt": "À esquerda: lotes sobre as zonas coloridas do zoneamento. À direita: os "
                       "mesmos lotes coloridos pela zona que cobre a maior parte de cada um, com "
                       "os limites das zonas tracejados; os lotes da borda direita, fora do "
                       "zoneamento, ficam cinza.",
-        "before_cap": "À esquerda: entrada (lotes) sobre a sobreposição (zoneamento). À "
-                      "direita: a saída, colorida pela zona transferida. Hachurados: menos de "
-                      "60 % de cobertura pelo vencedor. Cinza: <code>sem_intersecao</code>.",
+        "before_cap": "À esquerda: lotes (entrada) sobre o zoneamento (sobreposição). À direita: "
+                      "saída colorida pela zona transferida; hachurados: cobertura abaixo de 60 %; "
+                      "cinza: <code>sem_intersecao</code>.",
         "uses_h": "Usos típicos",
         "uses": ["Zona ou uso do solo de cada lote urbano",
                  "Setor censitário, bairro ou município de polígonos que cruzam limites",
@@ -421,9 +400,8 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
                 "Duas camadas de <b>polígonos</b> (qualquer formato que o QGIS leia) com CRS — "
                 "ou ambas sem"],
         "qs_k": "Início rápido", "qs_h": "Cinco passos",
-        "qs_intro": "O diálogo é um diálogo padrão do Processamento, então tudo o que você já "
-                    "conhece das outras ferramentas vale aqui: apenas feições selecionadas, "
-                    "saída temporária ou em arquivo, processamento em lote.",
+        "qs_intro": "Diálogo padrão do Processamento: apenas feições selecionadas, saída temporária "
+                    "ou em arquivo e processamento em lote estão disponíveis.",
         "qs_steps": [
             ("Camada de entrada", "Os polígonos copiados para a saída (ex.: lotes). Só "
                                   "camadas de polígonos aparecem."),
@@ -444,8 +422,8 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
         "dialog_cap": "O diálogo do algoritmo, com a ajuda embutida à direita.",
         "log_h": "O que o log mostra",
         "rule_k": "A regra", "rule_h": "Como o vencedor é escolhido",
-        "rule_intro": "Para cada polígono de entrada de área <i>A</i>, cada polígono de "
-                      "sobreposição que o intersecta recebe a área da sua interseção. Então:",
+        "rule_intro": "Para cada polígono de entrada de área <i>A</i>, mede-se a área de interseção "
+                      "com cada polígono de sobreposição. Então:",
         "rule_steps": [
             ("A maior interseção vence",
              "O polígono de sobreposição com a maior interseção fornece o valor; "
@@ -463,19 +441,16 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
                       "15/10 é atribuída com 15 %, uma divisão 50/50 é empate e um polígono que "
                       "só encosta na sobreposição fica sem interseção.",
         "tol_h": "A tolerância de empate",
-        "tol": "É dada em <b>pontos percentuais da área do polígono de entrada</b>, então não "
-               "depende de unidades nem do tamanho do polígono. Duas interseções empatam quando "
-               "suas áreas diferem em <i>tolerância</i> % de <i>A</i> ou menos. Um valor fixo de "
-               "10<sup>−12</sup> × <i>A</i> é sempre somado, então as áreas nunca são comparadas "
-               "por igualdade exata de ponto flutuante, nem com tolerância 0. O padrão, "
-               "<b>0,001</b>, é 1 parte em 100 000 da área — 0,1 m² num lote de 1 ha: absorve "
-               "arredondamentos e as diferenças mínimas que o elipsoide introduz entre metades "
-               "exatamente simétricas num CRS projetado (cerca de 10<sup>−7</sup> da área para "
-               "um lote de 100 m em UTM). Aumente, por exemplo para 1, para tratar partes a "
-               "menos de 1 % uma da outra como empate.",
+        "tol": "Em <b>pontos percentuais da área do polígono de entrada</b>, independente de "
+               "unidades e tamanho. Duas interseções empatam quando suas áreas diferem em no "
+               "máximo <i>tolerância</i> % de <i>A</i>; 10<sup>−12</sup> × <i>A</i> é sempre "
+               "somado, então valores de ponto flutuante nunca são comparados por igualdade "
+               "exata. Padrão <b>0,001</b> (1/100 000 da área, 0,1 m² para 1 ha): cobre "
+               "arredondamentos e a diferença de ≈10<sup>−7</sup> que o elipsoide introduz "
+               "entre metades simétricas num CRS projetado.",
         "play_h": "Experimente",
-        "play_intro": "Mova os controles: cada um é a parte de um polígono de entrada coberta "
-                      "por um polígono de sobreposição. Aqui roda a mesma regra do complemento.",
+        "play_intro": "Cada controle é a parte do polígono de entrada coberta por um polígono de "
+                      "sobreposição. Mesma regra do complemento.",
         "play_overlay": "Sobreposição", "play_uncovered": "não coberto",
         "play_tol": "Tolerância de empate", "play_result": "Resultado",
         "play_value": "Valor transferido", "play_pct": "dom_pct", "play_status": "dom_status",
@@ -486,8 +461,8 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
         "play_note_none": "Nenhum polígono de sobreposição cobre mais que a tolerância.",
         "play_note_ok": "Um único polígono de sobreposição tem a maior parte.",
         "out_k": "Saída", "out_h": "A camada de saída",
-        "out_intro": "Uma nova camada com a geometria e todos os atributos da camada de "
-                     "entrada, mais três campos. Suas camadas nunca são modificadas.",
+        "out_intro": "Geometria e atributos da entrada mais três campos. As camadas de origem não "
+                     "são modificadas.",
         "out_cols": ["Campo", "Conteúdo"],
         "out_rows": [
             ("<i>valor transferido</i>",
@@ -511,20 +486,17 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
                        "expressões como <code>\"dom_status\" = 'empate'</code> funcionam em "
                        "qualquer idioma do QGIS.",
         "names_h": "Nomes dos campos",
-        "names": "Os campos novos nunca sobrescrevem campos da entrada: em caso de conflito, "
-                 "um sufixo é acrescentado (<code>zona</code> → <code>zona_1</code>), sem "
-                 "diferenciar maiúsculas. Em shapefiles, os nomes são cortados em 10 caracteres, "
-                 "convertidos para ASCII e comparados com os nomes da entrada já truncados como "
-                 "o shapefile fará. Todo campo renomeado é informado no log.",
+        "names": "Os campos novos nunca sobrescrevem campos da entrada: em conflito, recebem "
+                 "sufixo (<code>zona</code> → <code>zona_1</code>, sem diferenciar maiúsculas). "
+                 "Shapefile: nomes cortados em 10 caracteres ASCII. Campos renomeados são "
+                 "informados no log.",
         "py_h": "Pelo Python, modelos e processamento em lote",
         "py_intro": "O id do algoritmo é <code>dominant_overlap:join</code>. Ele também devolve "
                     "a contagem de cada status.",
         "areas_k": "Áreas e CRS", "areas_h": "Áreas confiáveis, em qualquer CRS",
-        "areas_intro": "As interseções são calculadas no CRS da camada de entrada (a "
-                       "sobreposição é reprojetada com as transformações de datum do "
-                       "projeto). As áreas são medidas com <code>QgsDistanceArea</code> e "
-                       "seguem as configurações de medição do projeto, como a expressão "
-                       "<code>$area</code>:",
+        "areas_intro": "As interseções são calculadas no CRS da camada de entrada (a sobreposição é "
+                       "reprojetada). As áreas são medidas com <code>QgsDistanceArea</code> seguindo "
+                       "as configurações de medição do projeto, como <code>$area</code>:",
         "areas_cols": ["Elipsoide do projeto", "CRS da entrada", "Áreas"],
         "areas_rows": [
             ("um elipsoide (ex.: WGS 84, GRS 80)", "qualquer", "elipsoidais, nesse elipsoide"),
@@ -534,11 +506,8 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
              "elipsoidais, no elipsoide do CRS — graus quadrados nunca são comparados"),
             ("—", "nenhuma camada tem CRS", "planares, mesmas unidades desconhecidas (aviso)"),
         ],
-        "areas_note": "O QGIS só informa o elipsoide do projeto quando o projeto tem CRS: um "
-                      "projeto sem CRS conta como “Nenhum / Planimétrico”. O método usado é "
-                      "escrito no log. Só razões entre áreas do mesmo polígono de entrada são "
-                      "usadas, então a escolha quase não muda o resultado — exceto em camadas "
-                      "em graus, onde áreas planares seriam distorcidas.",
+        "areas_note": "O QGIS só informa o elipsoide do projeto quando o projeto tem CRS. O método "
+                      "usado é escrito no log.",
         "areas_example": "Exemplo: a 60° N, um polígono de 2° de altura dividido em 61° tem duas "
                          "metades de área planar igual em graus, mas a metade sul é 50,8 % dele "
                          "no elipsoide. O complemento a atribui à zona sul.",
@@ -546,10 +515,9 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
                         "não poderiam ser relacionadas. Defina-o em <i>Propriedades da camada → "
                         "Fonte</i>.",
         "val_k": "Validação", "val_h": "Validado antes de gravar qualquer coisa",
-        "val_intro": "As duas camadas são verificadas feição por feição com o GEOS (o mesmo "
-                     "teste de <i>Verificar validade</i>), qualquer que seja a configuração "
-                     "<i>Filtragem de feições inválidas</i> do Processamento: feições inválidas "
-                     "nunca são puladas em silêncio.",
+        "val_intro": "As duas camadas são verificadas com o GEOS (mesmo teste de <i>Verificar "
+                     "validade</i>), independentemente da configuração <i>Filtragem de feições "
+                     "inválidas</i> do Processamento.",
         "val_rows": [
             ("Geometria inválida ou que não é polígono (qualquer camada)",
              "A execução para antes de criar a saída. A mensagem lista, por camada, os ids das "
