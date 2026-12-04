@@ -1,0 +1,26 @@
+[general]
+name=Dominant Overlap Join
+qgisMinimumVersion=3.28
+supportsQt6=yes
+description=Transfers to each polygon the attribute of the overlay polygon that covers the largest part of it, with coverage percentage and tie detection.
+about=For each polygon of an input layer, finds the polygon of an overlay layer with the largest intersection area and copies one of its fields to a new layer, together with the percentage of the input polygon it covers and a status (atribuido, empate, sem_intersecao, sem_geometria).
+    Ellipsoidal areas, so layers in different CRSs are compared correctly; configurable tie tolerance (ties transfer no value); spatial index; geometries validated first, with the ids of the invalid features listed and nothing repaired; source layers never modified. There is no minimum coverage: the largest intersection wins even when it is small, and the coverage field shows it.
+    A Processing algorithm (background run, progress, cancel, batch, models, processing.run) also reachable from the toolbar and the Vector menu. Interface in English, Brazilian Portuguese and Spanish.
+    
+    Português: para cada polígono da camada de entrada, encontra o polígono da camada de sobreposição com a maior área de interseção e copia um de seus campos para uma nova camada, com o percentual coberto e um status. Áreas elipsoidais, CRS distintos, tolerância de empate, validação de geometrias.
+version=0.1.0
+author=Marcello Benigno Borges de Barros Filho
+email=benigno.marcello@gmail.com
+
+changelog=0.1.0 - Initial release.
+
+tags=join, overlay, intersection, largest overlap, majority, area, attribute, polygon, vector, analysis
+homepage=https://github.com/marcellobenigno/dominant-overlap-join
+tracker=https://github.com/marcellobenigno/dominant-overlap-join/issues
+repository=https://github.com/marcellobenigno/dominant-overlap-join
+
+category=Vector
+icon=icons/icon.png
+experimental=False
+deprecated=False
+hasProcessingProvider=yes
