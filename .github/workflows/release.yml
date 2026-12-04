@@ -28,6 +28,9 @@ jobs:
         run: |
           grep -q "^version=${GITHUB_REF_NAME}$" dominant_overlap_join/metadata.txt \
             || { echo "Tag ${GITHUB_REF_NAME} differs from version= in metadata.txt"; exit 1; }
+      - name: CHANGELOG safe for metadata.txt (no '%', read by configparser)
+        run: |
+          ! grep -n '%' CHANGELOG.md || { echo "Remove '%' from CHANGELOG.md"; exit 1; }
       - name: Translations complete and compile
         run: python scripts/build_translations.py
       - name: Create the GitHub release (notes from CHANGELOG.md)

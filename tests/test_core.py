@@ -150,3 +150,25 @@ def test_output_names_shapefile():
 def test_format_ids_cuts_long_lists():
     assert core.format_ids([1, 2, 3]) == "1, 2, 3"
     assert core.format_ids(range(40), limit=3) == "0, 1, 2 … (+37)"
+
+
+# ---- release metadata ------------------------------------------------------------------
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def test_changelog_has_no_percent_sign():
+    """qgis-plugin-ci copies CHANGELOG.md into the changelog= of metadata.txt, which QGIS and
+    plugins.qgis.org read with configparser: a '%' there breaks the upload (it happened)."""
+    with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
+        lines = [n for n, line in enumerate(f, 1) if "%" in line]
+    assert not lines, f"'%' in CHANGELOG.md, lines {lines}"
+
+
+def test_metadata_parses_like_qgis():
+    import configparser
+    meta = configparser.ConfigParser()
+    meta.read(os.path.join(ROOT, "dominant_overlap_join", "metadata.txt"), encoding="utf-8")
+    general = meta["general"]
+    for key in ("name", "version", "description", "about", "changelog", "author", "email",
+                "homepage", "tracker", "repository", "qgisMinimumVersion"):
+        assert general[key].strip(), key          # interpolation is applied on access

@@ -24,7 +24,8 @@ Unreleased
   copies the input polygons and adds the value of a field of the overlay polygon with the
   largest intersection, the percentage it covers (`dom_pct`) and a status (`dom_status`:
   `atribuido`, `empate`, `sem_intersecao`, `sem_geometria`).
-- No minimum coverage; warning in the log when assigned features are covered less than 50 %.
+- No minimum coverage; warning in the log when the winner covers less than half of an
+  assigned feature.
 - Configurable tie tolerance in percentage points of the input area (default 0.001), never
   exact floating-point equality.
 - Areas follow the project's measurement settings (ellipsoidal or planar) and are never
