@@ -17,9 +17,7 @@ Unreleased
 
 -->
 
-## Unreleased
-
-### Changed
+## 0.2.0 - 2026-12-07
 
 - `dom_status` values in English (`assigned`, `tie`, `no_intersection`, `no_geometry`); in
   Portuguese (`atribuido`, `empate`, `sem_intersecao`, `sem_geometria`) when the QGIS

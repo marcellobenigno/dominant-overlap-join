@@ -8,11 +8,12 @@ about=For each polygon of an input layer, finds the polygon of an overlay layer 
     A Processing algorithm (background run, progress, cancel, batch, models, processing.run) also reachable from the toolbar and the Vector menu. Interface in English, Brazilian Portuguese and Spanish.
     
     Português: para cada polígono da camada de entrada, encontra o polígono da camada de sobreposição com a maior área de interseção e copia um de seus campos para uma nova camada, com o percentual coberto e um status. Áreas elipsoidais, CRS distintos, tolerância de empate, validação de geometrias.
-version=0.1.0
+version=0.2.0
 author=Marcello Benigno Borges de Barros Filho
 email=benigno.marcello@gmail.com
 
-changelog=0.1.0 - Initial release.
+changelog=0.2.0 - dom_status values in English (Portuguese with a Portuguese QGIS interface).
+  0.1.0 - Initial release.
 
 tags=join, overlay, intersection, largest overlap, majority, area, attribute, polygon, vector, analysis
 homepage=https://marcellobenigno.github.io/dominant-overlap-join/
