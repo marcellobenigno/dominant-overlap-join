@@ -26,24 +26,24 @@ The output keeps the geometry and all attributes of the input layer and adds:
 
 | Field | Content |
 |---|---|
-| *transferred value* (named after the overlay field, or as chosen) | Value of the winner, with the **same type** as the overlay field. Empty unless the status is `atribuido`. A NULL in the winner stays NULL. |
-| `dom_pct` | Percentage of the input polygon covered by the winner (0–100). Empty unless `atribuido`. |
-| `dom_status` | `atribuido`, `empate`, `sem_intersecao` or `sem_geometria` (see below). |
+| *transferred value* (named after the overlay field, or as chosen) | Value of the winner, with the **same type** as the overlay field. Empty unless the status is `assigned`. A NULL in the winner stays NULL. |
+| `dom_pct` | Percentage of the input polygon covered by the winner (0–100). Empty unless `assigned`. |
+| `dom_status` | `assigned`, `tie`, `no_intersection` or `no_geometry` (see below). |
 
 | `dom_status` | When |
 |---|---|
-| `atribuido` | One overlay polygon has the largest intersection. |
-| `empate` | Two or more overlay polygons tie for the largest intersection (within the tie tolerance). No value is transferred. |
-| `sem_intersecao` | No intersection with positive area (no overlap, or polygons that only touch). |
-| `sem_geometria` | The input feature has no geometry, or an empty one. |
+| `assigned` | One overlay polygon has the largest intersection. |
+| `tie` | Two or more overlay polygons tie for the largest intersection (within the tie tolerance). No value is transferred. |
+| `no_intersection` | No intersection with positive area (no overlap, or polygons that only touch). |
+| `no_geometry` | The input feature has no geometry, or an empty one. |
 
 > **There is no minimum coverage.** The largest intersection wins even when it is small: if
 > the best overlay polygon covers 15 % and the second 10 %, the first one wins with
 > `dom_pct = 15`. Use `dom_pct` to find these cases (e.g. filter `"dom_pct" < 50`); the log
 > also says how many assigned features are covered less than 50 %.
 
-The status values are fixed codes (in Portuguese, never translated) so that expressions and
-filters keep working whatever the QGIS language.
+The status values are in English, or in Portuguese (`atribuido`, `empate`, `sem_intersecao`,
+`sem_geometria`) when the QGIS interface is in Portuguese (*Settings → Options → General*).
 
 When loaded into the project, the output is coloured by status.
 
@@ -116,9 +116,9 @@ For an input polygon of area *A*, with intersections *a₁ ≥ a₂ ≥ …*:
 * **tolerance** *t* = (tie tolerance / 100) × *A*, plus 10⁻¹² × *A* that is always added, so
   areas are never compared for exact floating-point equality (even with tolerance 0);
 * intersections with area ≤ *t* are rounding slivers (e.g. polygons that only share a border)
-  and are ignored → if nothing is left: `sem_intersecao`;
-* *a₁ − a₂ ≤ t* → `empate`;
-* otherwise → `atribuido`, with `dom_pct` = 100 × *a₁* / *A*.
+  and are ignored → if nothing is left: `no_intersection`;
+* *a₁ − a₂ ≤ t* → `tie`;
+* otherwise → `assigned`, with `dom_pct` = 100 × *a₁* / *A*.
 
 The **tie tolerance** is in **percentage points of the input polygon's area**, so it does not
 depend on units or feature size. The default, **0.001** (1 part in 100 000 of the area,
@@ -136,7 +136,7 @@ same test as *Check Validity*):
   either layer → the run stops and the message lists, for each layer, the ids (`$id`, the
   `fid` in a GeoPackage) of the problem features with the reason; nothing is written and
   nothing is repaired. Use *Fix Geometries* yourself if appropriate;
-* input features with **no geometry or an empty one** → copied with status `sem_geometria`;
+* input features with **no geometry or an empty one** → copied with status `no_geometry`;
 * overlay features with no geometry → ignored (counted in the log);
 * **multipart** features are handled as a whole (their parts are added up).
 

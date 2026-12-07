@@ -13,7 +13,6 @@ Texts live in scripts/docs_texts.py (same keys in every language). Figures are m
 scripts/build_docs_figures.py.
 """
 import html
-import json
 import os
 import shutil
 
@@ -68,7 +67,7 @@ def cases_svg(cases, aria):
         [(30, 70, green), (100, 70, orange)],
         [(170, 30, grey)],
     ]
-    statuses = ["atribuido", "atribuido", "empate", "sem_intersecao"]
+    statuses = ["assigned", "assigned", "tie", "no_intersection"]   # colours only
     out = [f'<div class="cases" role="img" aria-label="{html.escape(aria)}">']
     for layout, (title, result), status in zip(layouts, cases, statuses):
         g = ['<svg viewBox="0 0 200 262" aria-hidden="true">']
@@ -88,55 +87,6 @@ def cases_svg(cases, aria):
         out.append("".join(g))
     out.append("</div>")
     return "".join(out)
-
-
-def playground(t):
-    """The rule, live (Alpine component 'rulePlayground' in site.js)."""
-    colors = ["#4daf4a", "#ff7f00", "#377eb8"]
-    names = ["A", "B", "C"]
-    sliders = "".join(
-        f'<label class="slider"><span class="name"><span class="sw" style="background:{c}">'
-        f'</span>{t["play_overlay"]} {n}</span>'
-        f'<input type="range" min="0" :max="maxFor({i})" step="0.5" x-model.number="shares[{i}]"'
-        f' style="accent-color:{c}" aria-label="{t["play_overlay"]} {n}">'
-        f'<output x-text="fmt(shares[{i}]) + \' %\'"></output></label>'
-        for i, (n, c) in enumerate(zip(names, colors)))
-    bar = "".join(
-        f'<span style="background:{c}" :style="{{width: shares[{i}] + \'%\'}}" '
-        f':title="\'{n}: \' + fmt(shares[{i}]) + \' %\'"></span>'
-        for i, (n, c) in enumerate(zip(names, colors)))
-    presets = json.dumps([[70, 30, 0], [15, 10, 0], [50, 50, 0], [49.9995, 50, 0], [0, 0, 0]])
-    buttons = "".join(
-        f'<button type="button" class="preset" @click="load({i})">{html.escape(n)}</button>'
-        for i, n in enumerate(t["play_preset_names"]))
-    notes = json.dumps({"small": t["play_note_small"], "tie": t["play_note_tie"],
-                        "none": t["play_note_none"], "ok": t["play_note_ok"]},
-                       ensure_ascii=False)
-    return f"""
-<div class="play" x-data='rulePlayground({presets}, {notes})'>
-  <div class="play-controls">
-    {sliders}
-    <label class="slider"><span class="name">{t['play_tol']}</span>
-      <input type="number" min="0" max="100" step="0.001" x-model.number="tolerance"
-        class="num" aria-label="{t['play_tol']}"><output>pp</output></label>
-    <div class="presets"><span>{t['play_presets']}:</span>{buttons}</div>
-  </div>
-  <div class="play-result">
-    <div class="stack" aria-hidden="true">{bar}<span class="rest"></span></div>
-    <p class="stack-legend"><span class="sw" style="background:#e8e4dc"></span>
-      {t['play_uncovered']}: <b x-text="fmt(uncovered) + ' %'"></b></p>
-    <h4>{t['play_result']}</h4>
-    <dl class="facts">
-      <dt>{t['play_status']}</dt>
-      <dd><span class="badge" :style="{{background: color + '2e', borderColor: color}}">
-        <code x-text="result.status"></code></span></dd>
-      <dt>{t['play_value']}</dt><dd><code x-text="result.value ?? 'NULL'"></code></dd>
-      <dt>{t['play_pct']}</dt>
-      <dd><code x-text="result.percent === null ? 'NULL' : fmt(result.percent)"></code></dd>
-    </dl>
-    <p class="play-note" x-text="note"></p>
-  </div>
-</div>"""
 
 
 def page(lang):
@@ -265,9 +215,6 @@ def page(lang):
   <div class="diagram" style="margin-top:22px">{cases_svg(t['cases'], t['cases_aria'])}</div>
   <h3>{t['tol_h']}</h3>
   <p>{t['tol']}</p>
-  <h3 id="try">{t['play_h']}</h3>
-  <p>{t['play_intro']}</p>
-  {playground(t)}
 </div></section>
 
 <section id="output"><div class="wrap">

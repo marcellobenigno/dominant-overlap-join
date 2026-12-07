@@ -15,9 +15,9 @@ overlay features (all measured the same way, see overlay.AreaCalculator):
   user sets the tolerance to 0, so areas are never compared for exact equality.
 * intersections with area <= t are noise (e.g. polygons that only share a border, whose
   "intersection" is a sliver produced by rounding) and are discarded;
-* nothing left            -> NO_INTERSECTION (sem_intersecao)
-* a1 - a2 <= t            -> TIE (empate): no value is transferred
-* otherwise               -> ASSIGNED (atribuido): the value of the feature with a1, and its
+* nothing left            -> NO_INTERSECTION
+* a1 - a2 <= t            -> TIE: no value is transferred
+* otherwise               -> ASSIGNED: the value of the feature with a1, and its
   coverage 100 * a1 / A (capped at 100).
 
 There is no minimum coverage: 15 % beats 10 %, even though the winner covers only a small
@@ -28,13 +28,24 @@ import re
 import unicodedata
 from collections import namedtuple
 
-# Status values written to the output (kept in Portuguese, as specified, and never
-# translated, so that expressions and filters keep working in any QGIS language).
-ASSIGNED = "atribuido"
-TIE = "empate"
-NO_INTERSECTION = "sem_intersecao"
-NO_GEOMETRY = "sem_geometria"
+# Status values written to the output: in English, or in Portuguese when the QGIS interface
+# is in Portuguese (status_labels). Fixed codes, not run through the translator.
+ASSIGNED = "assigned"
+TIE = "tie"
+NO_INTERSECTION = "no_intersection"
+NO_GEOMETRY = "no_geometry"
 STATUSES = (ASSIGNED, TIE, NO_INTERSECTION, NO_GEOMETRY)
+PORTUGUESE = {ASSIGNED: "atribuido", TIE: "empate", NO_INTERSECTION: "sem_intersecao",
+              NO_GEOMETRY: "sem_geometria"}
+
+
+def status_labels(locale):
+    """{status: value written to the output} for a QGIS locale such as 'pt_BR' or 'en_US':
+    Portuguese codes for a Portuguese interface, English codes for any other language."""
+    if (locale or "").lower().startswith("pt"):
+        return dict(PORTUGUESE)
+    return {status: status for status in STATUSES}
+
 
 # Percentage points of the input area: 0.001 = 1 part in 100 000 of the area (0.1 m² for a
 # 1 ha parcel). Absorbs rounding and the tiny differences that an ellipsoid introduces

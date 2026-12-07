@@ -172,3 +172,12 @@ def test_metadata_parses_like_qgis():
     for key in ("name", "version", "description", "about", "changelog", "author", "email",
                 "homepage", "tracker", "repository", "qgisMinimumVersion"):
         assert general[key].strip(), key          # interpolation is applied on access
+
+
+def test_status_labels_english_unless_portuguese_interface():
+    english = ["assigned", "tie", "no_intersection", "no_geometry"]
+    for loc in ("en_US", "en", "es", "fr_FR", "", None):
+        assert [core.status_labels(loc)[s] for s in core.STATUSES] == english
+    for loc in ("pt_BR", "pt", "pt_PT", "PT_br"):
+        assert [core.status_labels(loc)[s] for s in core.STATUSES] == [
+            "atribuido", "empate", "sem_intersecao", "sem_geometria"]

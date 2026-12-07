@@ -53,8 +53,11 @@ Resumo: 336 atribuída(s), 0 empate(s), 18 sem interseção, 0 sem geometria.
 47.14 %). A maior interseção vence mesmo quando é pequena: confira o campo 'dom_pct'.""",
 }
 
-STATUS_COLORS = {"atribuido": "#4daf4a", "empate": "#ff7f00", "sem_intersecao": "#bdbdbd",
-                 "sem_geometria": "#e41a1c"}
+STATUS_COLORS = {"assigned": "#4daf4a", "tie": "#ff7f00", "no_intersection": "#bdbdbd",
+                 "no_geometry": "#e41a1c"}
+STATUS_COLORS.update({"atribuido": STATUS_COLORS["assigned"], "empate": STATUS_COLORS["tie"],
+                      "sem_intersecao": STATUS_COLORS["no_intersection"],
+                      "sem_geometria": STATUS_COLORS["no_geometry"]})
 
 TEXTS = {
     "en": {
@@ -86,7 +89,7 @@ TEXTS = {
              "degrees; the overlay is reprojected to the input CRS."),
             ("⚖️", "t-orange", "Ties are ties",
              "Near-equal intersections, within a tolerance you control, give "
-             "<code>empate</code> instead of a coin toss. Never exact float equality."),
+             "<code>tie</code> instead of a coin toss. Never exact float equality."),
             ("🛡️", "t-red", "Validates, never repairs",
              "Invalid geometries in either layer stop the run, listing each feature id and "
              "the reason. Your layers are never modified."),
@@ -103,7 +106,7 @@ TEXTS = {
                       "dashed; parcels on the right edge, outside the zoning, are grey.",
         "before_cap": "Left: parcels (input) over zoning (overlay). Right: output coloured by the "
                       "transferred zone; hatched: coverage below 60 %; grey: "
-                      "<code>sem_intersecao</code>.",
+                      "<code>no_intersection</code>.",
         "uses_h": "Typical uses",
         "uses": ["Zoning or land use of each urban parcel",
                  "Census tract, district or municipality of polygons that cross borders",
@@ -158,13 +161,13 @@ TEXTS = {
              "<code>dom_pct</code> = 100 × intersection / <i>A</i>."),
             ("Near-equal is a tie",
              "If the two largest differ by no more than the tolerance, the status is "
-             "<code>empate</code> and no value is transferred."),
+             "<code>tie</code> and no value is transferred."),
             ("Slivers are not overlaps",
              "Intersections smaller than the tolerance (polygons that only share a border) "
-             "are ignored. Nothing left → <code>sem_intersecao</code>."),
+             "are ignored. Nothing left → <code>no_intersection</code>."),
         ],
-        "cases": [("70 % vs 30 %", "atribuido · 70 %"), ("15 % vs 10 %", "atribuido · 15 %"),
-                  ("50 % vs 50 %", "empate"), ("touches only", "sem_intersecao")],
+        "cases": [("70 % vs 30 %", "assigned · 70 %"), ("15 % vs 10 %", "assigned · 15 %"),
+                  ("50 % vs 50 %", "tie"), ("touches only", "no_intersection")],
         "cases_aria": "Four examples: a 70/30 split is assigned with 70 %, a 15/10 split is "
                       "assigned with 15 %, a 50/50 split is a tie and a polygon that only "
                       "touches the overlay has no intersection.",
@@ -176,17 +179,6 @@ TEXTS = {
                "<b>0.001</b> (1/100 000 of the area, 0.1 m² for 1 ha): covers rounding and the "
                "≈10<sup>−7</sup> difference an ellipsoid introduces between halves that are "
                "symmetric in a projected CRS.",
-        "play_h": "Try it",
-        "play_intro": "Each slider is the share of the input polygon covered by one overlay polygon. "
-                      "Same rule as the plugin.",
-        "play_overlay": "Overlay", "play_uncovered": "not covered", "play_tol": "Tie tolerance",
-        "play_result": "Result", "play_value": "Transferred value", "play_pct": "dom_pct",
-        "play_status": "dom_status", "play_presets": "Examples",
-        "play_preset_names": ["70 / 30", "15 / 10", "50 / 50", "49.9995 / 50", "No overlap"],
-        "play_note_small": "The winner covers less than half of the polygon.",
-        "play_note_tie": "The two largest shares are within the tolerance.",
-        "play_note_none": "No overlay polygon covers more than the tolerance.",
-        "play_note_ok": "A single overlay polygon has the largest share.",
         # output
         "out_k": "Output", "out_h": "The output layer",
         "out_intro": "Input geometry and attributes plus three fields. Source layers are not "
@@ -195,23 +187,23 @@ TEXTS = {
         "out_rows": [
             ("<i>transferred value</i>",
              "Named after the overlay field (or as chosen). Same <b>type</b> as the overlay "
-             "field. Filled only when the status is <code>atribuido</code>; a NULL in the "
+             "field. Filled only when the status is <code>assigned</code>; a NULL in the "
              "winner stays NULL."),
             ("<code>dom_pct</code>",
              "Percentage of the input polygon covered by the winner (0–100). Filled only when "
-             "<code>atribuido</code>."),
+             "<code>assigned</code>."),
             ("<code>dom_status</code>", "One of the four codes below."),
         ],
         "status_cols": ["dom_status", "When"],
         "status_rows": {
-            "atribuido": "One overlay polygon has the largest intersection.",
-            "empate": "Two or more overlay polygons tie for the largest intersection.",
-            "sem_intersecao": "No intersection with positive area (no overlap, or only touching).",
-            "sem_geometria": "The input feature has no geometry, or an empty one.",
+            "assigned": "One overlay polygon has the largest intersection.",
+            "tie": "Two or more overlay polygons tie for the largest intersection.",
+            "no_intersection": "No intersection with positive area (no overlap, or only touching).",
+            "no_geometry": "The input feature has no geometry, or an empty one.",
         },
-        "status_note": "The codes are fixed (in Portuguese, never translated), so expressions "
-                       "such as <code>\"dom_status\" = 'empate'</code> work in any QGIS "
-                       "language.",
+        "status_note": "Codes in English, or in Portuguese (<code>atribuido</code>, "
+                       "<code>empate</code>, <code>sem_intersecao</code>, "
+                       "<code>sem_geometria</code>) when the QGIS interface is in Portuguese.",
         "names_h": "Field names",
         "names": "New fields never overwrite input fields: on a clash a suffix is added "
                  "(<code>zone</code> → <code>zone_1</code>, case-insensitive). Shapefile: names "
@@ -250,7 +242,7 @@ TEXTS = {
              "feature ids (<code>$id</code>, the <code>fid</code> in a GeoPackage) and the "
              "reason. Nothing is repaired — use <i>Fix Geometries</i> yourself if appropriate."),
             ("Input feature without geometry or empty", "Copied with "
-                                                        "<code>sem_geometria</code>."),
+                                                        "<code>no_geometry</code>."),
             ("Overlay feature without geometry", "Ignored and counted in the log."),
             ("Multipart features", "Handled as a whole: their parts are added up."),
             ("Line or point layer", "Refused with a clear message."),
@@ -276,7 +268,7 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
              "By design there is no minimum coverage: the largest share wins.",
              "Filter <code>\"dom_pct\" &lt; 50</code> (or your own threshold) and review those "
              "features."),
-            ("I expected a tie but got <code>atribuido</code> (or the opposite)",
+            ("I expected a tie but got <code>assigned</code> (or the opposite)",
              "The two shares differ by more (or less) than the tie tolerance. With an "
              "ellipsoid, halves symmetric in a projected CRS differ by about 10<sup>−7</sup> of "
              "the area.",
@@ -448,18 +440,6 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
                "exata. Padrão <b>0,001</b> (1/100 000 da área, 0,1 m² para 1 ha): cobre "
                "arredondamentos e a diferença de ≈10<sup>−7</sup> que o elipsoide introduz "
                "entre metades simétricas num CRS projetado.",
-        "play_h": "Experimente",
-        "play_intro": "Cada controle é a parte do polígono de entrada coberta por um polígono de "
-                      "sobreposição. Mesma regra do complemento.",
-        "play_overlay": "Sobreposição", "play_uncovered": "não coberto",
-        "play_tol": "Tolerância de empate", "play_result": "Resultado",
-        "play_value": "Valor transferido", "play_pct": "dom_pct", "play_status": "dom_status",
-        "play_presets": "Exemplos",
-        "play_preset_names": ["70 / 30", "15 / 10", "50 / 50", "49,9995 / 50", "Sem sobreposição"],
-        "play_note_small": "O vencedor cobre menos da metade do polígono.",
-        "play_note_tie": "As duas maiores partes estão dentro da tolerância.",
-        "play_note_none": "Nenhum polígono de sobreposição cobre mais que a tolerância.",
-        "play_note_ok": "Um único polígono de sobreposição tem a maior parte.",
         "out_k": "Saída", "out_h": "A camada de saída",
         "out_intro": "Geometria e atributos da entrada mais três campos. As camadas de origem não "
                      "são modificadas.",
@@ -482,9 +462,9 @@ Input layer 'parcels': 1 feature(s) — feature ids: 2
                               "encostam).",
             "sem_geometria": "A feição de entrada não tem geometria, ou ela está vazia.",
         },
-        "status_note": "Os códigos são fixos (em português, nunca traduzidos), então "
-                       "expressões como <code>\"dom_status\" = 'empate'</code> funcionam em "
-                       "qualquer idioma do QGIS.",
+        "status_note": "Códigos em português quando a interface do QGIS está em português; "
+                       "nos outros idiomas, em inglês (<code>assigned</code>, <code>tie</code>, "
+                       "<code>no_intersection</code>, <code>no_geometry</code>).",
         "names_h": "Nomes dos campos",
         "names": "Os campos novos nunca sobrescrevem campos da entrada: em conflito, recebem "
                  "sufixo (<code>zona</code> → <code>zona_1</code>, sem diferenciar maiúsculas). "

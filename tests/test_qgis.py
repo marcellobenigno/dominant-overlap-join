@@ -107,6 +107,28 @@ def project_without_ellipsoid():
     QgsProject.instance().setCrs(QgsCoordinateReferenceSystem())
 
 
+def set_ui_locale(code):
+    from qgis.core import QgsSettings
+    QgsSettings().setValue("locale/overrideFlag", bool(code))
+    QgsSettings().setValue("locale/userLocale", code or "")
+
+
+@pytest.fixture(autouse=True)
+def english_interface():
+    """Status values follow the QGIS interface language: tests run in English and restore
+    the user's settings afterwards."""
+    from qgis.core import QgsSettings
+    s = QgsSettings()
+    saved = (s.value("locale/overrideFlag", None), s.value("locale/userLocale", None))
+    set_ui_locale("en_US")
+    yield
+    for key, value in zip(("locale/overrideFlag", "locale/userLocale"), saved):
+        if value is None:
+            s.remove(key)
+        else:
+            s.setValue(key, value)
+
+
 @pytest.fixture
 def zones():
     return layer(ZONES, "zona:string,code:integer", name="zones")
@@ -412,6 +434,21 @@ def test_loaded_output_is_styled_by_status(zones):
     assert isinstance(renderer, QgsCategorizedSymbolRenderer)
     assert renderer.classAttribute() == "dom_status"
     assert [c.value() for c in renderer.categories()] == list(core.STATUSES)
+
+
+@pytest.mark.parametrize("code, expected", [
+    ("en_US", ["assigned", "tie", "no_intersection", "no_geometry"]),
+    ("es", ["assigned", "tie", "no_intersection", "no_geometry"]),
+    ("pt_BR", ["atribuido", "empate", "sem_intersecao", "sem_geometria"]),
+    ("pt_PT", ["atribuido", "empate", "sem_intersecao", "sem_geometria"])])
+def test_status_values_follow_interface_language(zones, code, expected):
+    set_ui_locale(code)
+    inp = layer([(rect(0, 0, 100, 100), ["assigned"]), (rect(20, 0, 120, 100), ["tie"]),
+                 (rect(200, 0, 300, 100), ["none"]), (None, ["empty"])])
+    zones2 = layer([(rect(0, 0, 70, 100), ["A"]), (rect(70, 0, 170, 100), ["B"])], "zona:string")
+    _, out = run({"INPUT": inp, "OVERLAY": zones2, "FIELD": "zona"}, load=True)
+    assert [s for (s,) in rows(out, "dom_status")] == expected
+    assert [c.value() for c in out.renderer().categories()] == expected
 
 
 def test_cancel_stops_without_error(zones):

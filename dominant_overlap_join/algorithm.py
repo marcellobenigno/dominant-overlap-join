@@ -21,7 +21,7 @@ from qgis.core import (QgsCategorizedSymbolRenderer, QgsFields,
                        QgsField, QgsVectorLayer)
 
 from . import core
-from .compat import tr, field, NUMBER_DOUBLE, SOURCE_POLYGON
+from .compat import tr, field, ui_locale, NUMBER_DOUBLE, SOURCE_POLYGON
 from .overlay import DominantOverlap, JoinError
 
 FOLDER = os.path.dirname(__file__)
@@ -84,12 +84,14 @@ class DominantOverlapJoin(QgsProcessingAlgorithm):
             "<p>New fields: the transferred value (named after the overlay field, or as "
             "chosen), <b>dom_pct</b> (percentage of the input polygon covered by the winner) "
             "and <b>dom_status</b>:</p><ul>"
-            "<li><b>atribuido</b> — a single overlay polygon has the largest intersection;</li>"
-            "<li><b>empate</b> — two or more overlay polygons tie for the largest "
+            "<li><b>assigned</b> — a single overlay polygon has the largest intersection;</li>"
+            "<li><b>tie</b> — two or more overlay polygons tie for the largest "
             "intersection (within the tie tolerance): value and percentage are left empty;</li>"
-            "<li><b>sem_intersecao</b> — no intersection with positive area;</li>"
-            "<li><b>sem_geometria</b> — the input feature has no geometry or it is empty.</li>"
+            "<li><b>no_intersection</b> — no intersection with positive area;</li>"
+            "<li><b>no_geometry</b> — the input feature has no geometry or it is empty.</li>"
             "</ul>"
+            "<p>The status values are in Portuguese (atribuido, empate, sem_intersecao, "
+            "sem_geometria) when the QGIS interface is in Portuguese.</p>"
             "<p><b>Attention:</b> there is no minimum coverage. The largest intersection wins "
             "even if it is small (15 % beats 10 %), so check <b>dom_pct</b>: the winner may "
             "cover only a small part of the input polygon.</p>"
@@ -179,7 +181,8 @@ class DominantOverlapJoin(QgsProcessingAlgorithm):
         if sink is None:
             raise QgsProcessingException(self.invalidSinkError(parameters, self.OUTPUT))
         try:
-            counts = join.write(sink, out_fields, tolerance, feedback)
+            labels = core.status_labels(ui_locale())
+            counts = join.write(sink, out_fields, tolerance, feedback, labels)
         except JoinError as err:
             raise QgsProcessingException(str(err))
         if feedback.isCanceled():
@@ -204,7 +207,7 @@ class DominantOverlapJoin(QgsProcessingAlgorithm):
 
         if context.willLoadLayerOnCompletion(dest_id):
             context.layerToLoadOnCompletionDetails(dest_id).setPostProcessor(
-                StatusStyle.create(status_name))
+                StatusStyle.create(status_name, labels))
         return {self.OUTPUT: dest_id, self.ASSIGNED: n[core.ASSIGNED], self.TIES: n[core.TIE],
                 self.NO_INTERSECTION: n[core.NO_INTERSECTION],
                 self.NO_GEOMETRY: n[core.NO_GEOMETRY]}
@@ -217,24 +220,26 @@ class StatusStyle(QgsProcessingLayerPostProcessorInterface):
     COLORS = {core.ASSIGNED: "#4daf4a", core.TIE: "#ff7f00", core.NO_INTERSECTION: "#bdbdbd",
               core.NO_GEOMETRY: "#e41a1c"}
 
-    def __init__(self, status_field):
+    def __init__(self, status_field, labels):
         super().__init__()
         self.status_field = status_field
+        self.labels = labels
 
     def postProcessLayer(self, layer, context, feedback):
         if not isinstance(layer, QgsVectorLayer) or layer.fields().indexOf(
                 self.status_field) < 0:
             return
         cats = []
-        for value in core.STATUSES:
+        for status in core.STATUSES:
+            value = self.labels[status]
             sym = QgsSymbol.defaultSymbol(layer.geometryType())
-            sym.setColor(QColor(self.COLORS[value]))
+            sym.setColor(QColor(self.COLORS[status]))
             sym.setOpacity(0.75)
             cats.append(QgsRendererCategory(value, sym, value))
         layer.setRenderer(QgsCategorizedSymbolRenderer(self.status_field, cats))
         layer.triggerRepaint()
 
     @staticmethod
-    def create(status_field):
-        StatusStyle.instance = StatusStyle(status_field)
+    def create(status_field, labels):
+        StatusStyle.instance = StatusStyle(status_field, labels)
         return StatusStyle.instance

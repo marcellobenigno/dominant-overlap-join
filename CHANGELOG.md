@@ -17,6 +17,14 @@ Unreleased
 
 -->
 
+## Unreleased
+
+### Changed
+
+- `dom_status` values in English (`assigned`, `tie`, `no_intersection`, `no_geometry`); in
+  Portuguese (`atribuido`, `empate`, `sem_intersecao`, `sem_geometria`) when the QGIS
+  interface is in Portuguese. The output style follows the same values.
+
 ## 0.1.0 - 2026-12-04
 
 - Initial release.

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Translation helper and enum aliases that work on QGIS 3.28+ (Qt5) and QGIS 4 (Qt6)."""
 
-from qgis.PyQt.QtCore import QCoreApplication
-from qgis.core import (Qgis, QgsProcessing, QgsProcessingParameterNumber, QgsWkbTypes,
+from qgis.PyQt.QtCore import QCoreApplication, QLocale
+from qgis.core import (Qgis, QgsProcessing, QgsProcessingParameterNumber, QgsSettings,
+                       QgsWkbTypes,
                        QgsFeatureSink, QgsField, QgsGeometry, QgsProcessingFeatureSource)
 
 CONTEXT = "DominantOverlap"
@@ -55,3 +56,13 @@ def field(name, kind, length=0, precision=0):
         from qgis.PyQt.QtCore import QVariant
         return QgsField(name, {"int": QVariant.Int, "double": QVariant.Double,
                                "str": QVariant.String}[kind], len=length, prec=precision)
+
+
+def ui_locale():
+    """Locale of the QGIS interface, e.g. 'pt_BR' (Settings > Options > General > Override
+    system locale, otherwise the system locale)."""
+    s = QgsSettings()
+    loc = ""
+    if s.value("locale/overrideFlag", False, type=bool):
+        loc = s.value("locale/userLocale", "") or ""
+    return loc or QLocale().name()

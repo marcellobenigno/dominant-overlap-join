@@ -164,7 +164,7 @@ def _features(source, request=None):
 
 def _check_source(source, feedback, step):
     """Validates every feature of a source; features without geometry are allowed (input:
-    'sem_geometria'; overlay: ignored). Returns ([(fid, message)], multipart count)."""
+    no_geometry status; overlay: ignored). Returns ([(fid, message)], multipart count)."""
     problems, multipart = [], 0
     total = source.featureCount()
     for i, feature in enumerate(_features(source)):
@@ -303,9 +303,10 @@ class DominantOverlap:
         return None
 
     # ---- step 2 ------------------------------------------------------------------------
-    def write(self, sink, out_fields, tie_tolerance, feedback):
-        """One output feature per input feature (progress 35–100 %). Returns the Counts
-        (incomplete if cancelled)."""
+    def write(self, sink, out_fields, tie_tolerance, feedback, labels=None):
+        """One output feature per input feature (progress 35–100 %); labels: {status: value
+        written}, English codes by default. Returns the Counts (incomplete if cancelled)."""
+        labels = labels or core.status_labels("en")
         feedback.setProgressText(tr("Measuring intersections…"))
         total = self.input.featureCount()
         for i, feature in enumerate(_features(self.input)):
@@ -319,7 +320,7 @@ class DominantOverlap:
             out.setAttributes(feature.attributes() + [
                 self.values[decision.key] if assigned else None,
                 round(decision.percent, 6) if assigned else None,
-                decision.status])
+                labels[decision.status]])
             if not sink.addFeature(out, FAST_INSERT):
                 raise JoinError(tr("Could not write feature {fid} to the output: "
                                    "{error}").format(fid=feature.id(), error=_sink_error(sink)))

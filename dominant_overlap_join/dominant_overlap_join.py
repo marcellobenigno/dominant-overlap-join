@@ -1,22 +1,14 @@
 # -*- coding: utf-8 -*-
 import os
 
-from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
-from qgis.core import QgsApplication, QgsSettings
+from qgis.PyQt.QtCore import QCoreApplication, QTranslator
+from qgis.core import QgsApplication
 
-from .compat import tr
+from .compat import tr, ui_locale
 from .provider import DominantOverlapProvider
 
 MENU = "Dominant Overlap Join"
 ALGORITHM = "dominant_overlap:join"
-
-
-def _locale():
-    s = QgsSettings()
-    loc = ""
-    if s.value("locale/overrideFlag", False, type=bool):
-        loc = s.value("locale/userLocale", "") or ""
-    return loc or QLocale().name()          # e.g. 'pt_BR'
 
 
 class DominantOverlapPlugin:
@@ -28,7 +20,7 @@ class DominantOverlapPlugin:
         self._load_translation()
 
     def _load_translation(self):
-        loc = _locale()
+        loc = ui_locale()
         folder = os.path.join(os.path.dirname(__file__), "i18n")
         candidates = [loc, loc[:2]] + (["pt_BR"] if loc.startswith("pt") else [])
         for code in candidates:
